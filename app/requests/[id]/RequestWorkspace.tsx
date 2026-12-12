@@ -1,0 +1,406 @@
+"use client";
+
+import { useState } from "react";
+import type { SessionUser } from "@/lib/auth";
+
+export interface RequestDetailData {
+  request: {
+    id: string;
+    title: string;
+    status: string;
+    classification: string | null;
+    confidence: number | null;
+    readiness: number | null;
+    missingFacts: string[] | null;
+    summary: string | null;
+    duplicateOf: string | null;
+    recurring: boolean | null;
+    createdAt: string | Date;
+  };
+  requester: { id: string; name: string; role: string; department: string } | null;
+  messages: Array<{
+    id: string;
+    authorType: string;
+    authorId: string | null;
+    content: string;
+    questions: string[] | null;
+    createdAt: string | Date;
+  }>;
+  facts: Array<{
+    id: string;
+    key: string;
+    value: string;
+    source: string;
+    confidence: number | null;
+  }>;
+  classificationHistory: Array<{
+    id: string;
+    type: string;
+    confidence: number;
+    reasoning: string;
+    trigger: string;
+    actor: string;
+    createdAt: string | Date;
+  }>;
+  agentRuns: Array<{
+    id: string;
+    trigger: string;
+    status: string;
+    steps: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+    error: string | null;
+  }>;
+  auditLog: Array<{
+    id: string;
+    runId: string | null;
+    actor: string;
+    action: string;
+    tool: string | null;
+    input: unknown;
+    output: unknown;
+    ok: boolean;
+    error: string | null;
+    latencyMs: number | null;
+    tokensIn: number | null;
+    tokensOut: number | null;
+    costUsd: number | null;
+    createdAt: string | Date;
+  }>;
+}
+
+type TabKey = "overview" | "investigation" | "prd" | "tickets" | "trace";
+
+export function RequestWorkspace({
+  initialData,
+  currentUser,
+}: {
+  initialData: RequestDetailData;
+  currentUser: SessionUser;
+}) {
+  const [data, setData] = useState<RequestDetailData>(initialData);
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    const res = await fetch(`/api/requests/${data.request.id}`);
+    if (res.ok) {
+      const json = (await res.json()) as RequestDetailData;
+      setData(json);
+    }
+  }
+
+  async function sendMessage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!input.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/requests/${data.request.id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: input }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(body.error || "Failed to send message");
+      } else {
+        setInput("");
+        await refresh();
+      }
+    } catch {
+      setError("Network error while sending message");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const totalTokensIn = data.agentRuns.reduce((s, r) => s + r.tokensIn, 0);
+  const totalTokensOut = data.agentRuns.reduce((s, r) => s + r.tokensOut, 0);
+  const totalCost = data.agentRuns.reduce((s, r) => s + r.costUsd, 0);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-900">
+            {data.request.title}
+          </h1>
+          <p className="text-xs text-slate-500">
+            {data.request.id} · Requester: {data.requester?.name || "Unknown"} ·
+            Viewing as {currentUser.name} ({currentUser.role})
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-medium text-slate-800">
+            Status: {data.request.status}
+          </span>
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+            Class: {data.request.classification || "unclassified"}
+            {data.request.confidence
+              ? ` (${Math.round(data.request.confidence * 100)}%)`
+              : ""}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left: Chat */}
+        <section className="flex h-[72vh] flex-col rounded-xl border border-slate-200 bg-white lg:col-span-5">
+          <div className="border-b border-slate-200 px-4 py-3 text-sm font-medium text-slate-800">
+            Conversation
+          </div>
+          <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            {data.messages.map((m) => (
+              <div
+                key={m.id}
+                className={`rounded-lg px-3.5 py-2.5 text-sm ${
+                  m.authorType === "user"
+                    ? "ml-8 bg-slate-900 text-white"
+                    : m.authorType === "system"
+                      ? "border border-amber-200 bg-amber-50 text-amber-900"
+                      : "mr-8 border border-slate-200 bg-slate-50 text-slate-800"
+                }`}
+              >
+                <div className="mb-1 text-[11px] opacity-70">
+                  {m.authorType === "user"
+                    ? data.requester?.name || "User"
+                    : m.authorType === "system"
+                      ? "System"
+                      : "AI Agent"}
+                </div>
+                <div className="whitespace-pre-wrap">{m.content}</div>
+                {m.questions && m.questions.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {m.questions.map((q, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() =>
+                          setInput((prev) =>
+                            prev ? `${prev}\n${q} ` : `Re: "${q}" — `
+                          )
+                        }
+                        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-100"
+                      >
+                        Reply to Q{idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <form onSubmit={sendMessage} className="border-t border-slate-200 p-3">
+            {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
+            <div className="flex gap-2">
+              <textarea
+                rows={2}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Reply with details, answer questions, or provide feedback..."
+                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+                disabled={sending}
+              />
+              <button
+                type="submit"
+                disabled={sending || !input.trim()}
+                className="self-end rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                {sending ? "..." : "Send"}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* Right: Tabs */}
+        <section className="flex h-[72vh] flex-col rounded-xl border border-slate-200 bg-white lg:col-span-7">
+          <div className="flex border-b border-slate-200 px-3">
+            {(
+              [
+                ["overview", "Overview"],
+                ["investigation", "Investigation"],
+                ["prd", "PRD"],
+                ["tickets", "Tickets"],
+                ["trace", `Trace (${data.auditLog.length})`],
+              ] as Array<[TabKey, string]>
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                className={`border-b-2 px-3 py-3 text-sm font-medium transition ${
+                  tab === key
+                    ? "border-slate-900 text-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 text-sm">
+            {tab === "overview" && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="font-semibold text-slate-900">Summary</h2>
+                  <p className="mt-1 text-slate-600">
+                    {data.request.summary || "No summary generated yet."}
+                  </p>
+                </div>
+
+                <div>
+                  <h2 className="font-semibold text-slate-900">
+                    Collected Facts ({data.facts.length})
+                  </h2>
+                  {data.facts.length === 0 ? (
+                    <p className="mt-1 text-xs text-slate-500">No facts recorded yet.</p>
+                  ) : (
+                    <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                      {data.facts.map((f) => (
+                        <div key={f.id} className="flex items-start justify-between gap-3 px-3 py-2">
+                          <div>
+                            <span className="font-mono text-xs font-semibold text-slate-700">
+                              {f.key}
+                            </span>
+                            <div className="text-slate-800">{f.value}</div>
+                          </div>
+                          <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                            {f.source}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <h2 className="font-semibold text-slate-900">Missing Facts</h2>
+                  {data.request.missingFacts && data.request.missingFacts.length > 0 ? (
+                    <ul className="mt-1 list-disc pl-5 text-slate-600">
+                      {data.request.missingFacts.map((mf, i) => (
+                        <li key={i}>{mf}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-xs text-slate-500">None listed.</p>
+                  )}
+                </div>
+
+                <div>
+                  <h2 className="font-semibold text-slate-900">
+                    Classification History
+                  </h2>
+                  {data.classificationHistory.length === 0 ? (
+                    <p className="mt-1 text-xs text-slate-500">Not classified yet.</p>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      {data.classificationHistory.map((c) => (
+                        <div
+                          key={c.id}
+                          className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-slate-800">
+                              {c.type} ({Math.round(c.confidence * 100)}%)
+                            </span>
+                            <span className="text-slate-500">
+                              {c.trigger} · {c.actor}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-600">{c.reasoning}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {tab === "investigation" && (
+              <p className="text-slate-500">
+                Investigation panel (evidence, hypotheses, patches, test runs, PR merge) will be wired in M2.
+              </p>
+            )}
+
+            {tab === "prd" && (
+              <p className="text-slate-500">
+                PRD panel (versions, requirements, conflicts, approvals) will be wired in M4.
+              </p>
+            )}
+
+            {tab === "tickets" && (
+              <p className="text-slate-500">
+                Tickets panel will be wired in M4/M5.
+              </p>
+            )}
+
+            {tab === "trace" && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <div>
+                    <div className="text-slate-500">Agent Runs</div>
+                    <div className="font-semibold text-slate-900">
+                      {data.agentRuns.length}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Tokens (in / out)</div>
+                    <div className="font-semibold text-slate-900">
+                      {totalTokensIn.toLocaleString()} / {totalTokensOut.toLocaleString()}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Est. Cost</div>
+                    <div className="font-semibold text-slate-900">
+                      ${totalCost.toFixed(5)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {data.auditLog.map((a) => (
+                    <div
+                      key={a.id}
+                      className={`rounded-lg border p-2.5 text-xs ${
+                        a.ok
+                          ? "border-slate-200 bg-white"
+                          : "border-red-200 bg-red-50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-semibold text-slate-800">
+                          {a.tool || a.action}
+                        </span>
+                        <span className="text-slate-500">
+                          {a.ok ? "ok" : "error"} · {a.latencyMs ?? 0}ms
+                          {a.tokensIn ? ` · ${a.tokensIn}+${a.tokensOut} tok` : ""}
+                        </span>
+                      </div>
+                      {a.error && (
+                        <div className="mt-1 text-red-700">{a.error}</div>
+                      )}
+                      {a.input != null && (
+                        <pre className="mt-1 overflow-x-auto rounded bg-slate-50 p-1.5 text-[11px] text-slate-700">
+                          in: {JSON.stringify(a.input)}
+                        </pre>
+                      )}
+                      {a.output != null && (
+                        <pre className="mt-1 overflow-x-auto rounded bg-slate-50 p-1.5 text-[11px] text-slate-700">
+                          out: {JSON.stringify(a.output)}
+                        </pre>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
