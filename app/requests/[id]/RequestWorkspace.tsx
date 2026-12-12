@@ -68,6 +68,47 @@ export interface RequestDetailData {
     costUsd: number | null;
     createdAt: string | Date;
   }>;
+  evidence?: Array<{
+    id: string;
+    kind: string;
+    summary: string;
+    rawRef: unknown;
+  }>;
+  hypotheses?: Array<{
+    id: string;
+    statement: string;
+    evidenceIds: string[] | null;
+    confidence: number | null;
+    status: string;
+    rejectionReason: string | null;
+  }>;
+  patches?: Array<{
+    id: string;
+    attemptNo: number;
+    path: string;
+    diff: string;
+    rationale: string;
+  }>;
+  testRuns?: Array<{
+    id: string;
+    patchId: string;
+    passed: number;
+    failed: number;
+    results: Array<{ name: string; ok: boolean; error?: string }> | null;
+    durationMs: number | null;
+  }>;
+  pullRequests?: Array<{
+    id: string;
+    patchId: string;
+    title: string;
+    body: string;
+    status: string;
+  }>;
+  escalations?: Array<{
+    id: string;
+    ownerRole: string;
+    packet: unknown;
+  }>;
 }
 
 type TabKey = "overview" | "investigation" | "prd" | "tickets" | "trace";
@@ -84,6 +125,26 @@ export function RequestWorkspace({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prBusy, setPrBusy] = useState<string | null>(null);
+
+  async function reviewPr(prId: string, action: "merge" | "reject") {
+    setPrBusy(prId);
+    try {
+      const res = await fetch(`/api/pull-requests/${prId}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(b.error || "PR review failed");
+      } else {
+        await refresh();
+      }
+    } finally {
+      setPrBusy(null);
+    }
+  }
 
   async function refresh() {
     const res = await fetch(`/api/requests/${data.request.id}`);
@@ -321,9 +382,157 @@ export function RequestWorkspace({
             )}
 
             {tab === "investigation" && (
-              <p className="text-slate-500">
-                Investigation panel (evidence, hypotheses, patches, test runs, PR merge) will be wired in M2.
-              </p>
+              <div className="space-y-5">
+                <div>
+                  <h2 className="font-semibold text-slate-900">
+                    Evidence ({data.evidence?.length ?? 0})
+                  </h2>
+                  {!data.evidence?.length ? (
+                    <p className="mt-1 text-xs text-slate-500">No evidence recorded yet.</p>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      {data.evidence.map((ev) => (
+                        <div key={ev.id} className="rounded-lg border border-slate-200 p-2.5 text-xs">
+                          <span className="font-mono font-semibold text-indigo-700">{ev.id}</span>{" "}
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">{ev.kind}</span>
+                          <p className="mt-1 text-slate-800">{ev.summary}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <h2 className="font-semibold text-slate-900">
+                    Hypotheses ({data.hypotheses?.length ?? 0})
+                  </h2>
+                  {!data.hypotheses?.length ? (
+                    <p className="mt-1 text-xs text-slate-500">No hypotheses yet.</p>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      {data.hypotheses.map((h) => (
+                        <div
+                          key={h.id}
+                          className={`rounded-lg border p-2.5 text-xs ${
+                            h.status === "rejected"
+                              ? "border-red-200 bg-red-50"
+                              : "border-slate-200 bg-slate-50"
+                          }`}
+                        >
+                          <div className="flex justify-between">
+                            <span className="font-mono font-semibold">{h.id}</span>
+                            <span className="font-medium uppercase">{h.status}</span>
+                          </div>
+                          <p className="mt-1 text-slate-800">{h.statement}</p>
+                          {h.rejectionReason && (
+                            <p className="mt-1 text-red-700">Rejected: {h.rejectionReason}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <h2 className="font-semibold text-slate-900">
+                    Patches &amp; Test Runs ({data.patches?.length ?? 0})
+                  </h2>
+                  {!data.patches?.length ? (
+                    <p className="mt-1 text-xs text-slate-500">No patches proposed yet.</p>
+                  ) : (
+                    <div className="mt-2 space-y-3">
+                      {data.patches.map((p) => (
+                        <div key={p.id} className="rounded-lg border border-slate-200 p-3 text-xs">
+                          <div className="flex justify-between font-medium">
+                            <span>Attempt #{p.attemptNo} · {p.path}</span>
+                            <span className="font-mono text-slate-500">{p.id}</span>
+                          </div>
+                          <p className="mt-1 text-slate-600">{p.rationale}</p>
+                          <pre className="mt-2 max-h-48 overflow-auto rounded bg-slate-900 p-2 text-[11px] text-slate-100">
+                            {p.diff}
+                          </pre>
+                        </div>
+                      ))}
+                      {data.testRuns?.map((tr) => (
+                        <div
+                          key={tr.id}
+                          className={`rounded-lg border p-2.5 text-xs ${
+                            tr.failed === 0
+                              ? "border-emerald-200 bg-emerald-50"
+                              : "border-red-200 bg-red-50"
+                          }`}
+                        >
+                          <div className="font-semibold">
+                            Test Run {tr.id}: {tr.passed} passed, {tr.failed} failed ({tr.durationMs ?? 0}ms)
+                          </div>
+                          <ul className="mt-1 space-y-0.5">
+                            {tr.results?.map((r, i) => (
+                              <li key={i} className={r.ok ? "text-emerald-800" : "text-red-800"}>
+                                {r.ok ? "PASS" : "FAIL"}: {r.name}
+                                {r.error ? ` — ${r.error}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {data.pullRequests && data.pullRequests.length > 0 && (
+                  <div>
+                    <h2 className="font-semibold text-slate-900">Pull Requests</h2>
+                    <div className="mt-2 space-y-2">
+                      {data.pullRequests.map((pr) => (
+                        <div key={pr.id} className="rounded-lg border border-slate-200 p-3 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-slate-900">{pr.title}</span>
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium">
+                              {pr.status}
+                            </span>
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap text-slate-600">{pr.body}</p>
+                          {pr.status === "open" &&
+                            (currentUser.role === "engineer" || currentUser.role === "admin") && (
+                              <div className="mt-3 flex gap-2">
+                                <button
+                                  onClick={() => reviewPr(pr.id, "merge")}
+                                  disabled={prBusy === pr.id}
+                                  className="rounded bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                                >
+                                  Approve &amp; Merge PR
+                                </button>
+                                <button
+                                  onClick={() => reviewPr(pr.id, "reject")}
+                                  disabled={prBusy === pr.id}
+                                  className="rounded border border-red-300 px-3 py-1.5 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  Reject PR
+                                </button>
+                              </div>
+                            )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {data.escalations && data.escalations.length > 0 && (
+                  <div>
+                    <h2 className="font-semibold text-red-800">Escalations</h2>
+                    {data.escalations.map((esc) => (
+                      <pre
+                        key={esc.id}
+                        className="mt-2 overflow-auto rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-900"
+                      >
+                        Owner: {esc.ownerRole}
+                        {"\n"}
+                        {JSON.stringify(esc.packet, null, 2)}
+                      </pre>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
             {tab === "prd" && (

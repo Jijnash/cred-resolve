@@ -1,0 +1,3 @@
+{"ts":"2026-12-12T17:05:00+05:30","level":"WARN","service":"dialer-service","team":"Team B","agent":"ag_6","msg":"Call blocked: OUTSIDE_CALLING_WINDOW","configured_end":"17:00"}
+{"ts":"2026-12-12T19:02:11+05:30","level":"INFO","service":"dialer-service","team":"Team A","agent":"ag_1","msg":"Call blocked: OUTSIDE_CALLING_WINDOW","policy_ref":"CP-12","configured_end":"19:00"}
+{"ts":"2026-12-12T19:15:44+05:30","level":"INFO","service":"dialer-service","team":"Team A","agent":"ag_3","msg":"Call blocked: OUTSIDE_CALLING_WINDOW","policy_ref":"CP-12","configured_end":"19:00"}

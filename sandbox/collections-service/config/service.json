@@ -1,0 +1,6 @@
+{
+  "service": "collections-service",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "owner_team": "Data & Ops Engineering"
+}

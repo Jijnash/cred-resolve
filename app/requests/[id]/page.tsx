@@ -6,9 +6,15 @@ import {
   agentRuns,
   auditLog,
   classificationHistory,
+  escalations,
+  evidence,
   facts,
+  hypotheses,
   messages,
+  patches,
+  pullRequests,
   requests,
+  testRuns,
   users,
 } from "@/lib/db/schema";
 import { NavBar } from "@/components/NavBar";
@@ -37,39 +43,80 @@ export default async function RequestDetailPage({
     notFound();
   }
 
-  const [requesterRows, msgRows, factRows, clsRows, runRows, auditRows] =
-    await Promise.all([
-      db
-        .select()
-        .from(users)
-        .where(eq(users.id, reqRows[0].requesterId))
-        .limit(1),
-      db
-        .select()
-        .from(messages)
-        .where(eq(messages.requestId, id))
-        .orderBy(asc(messages.createdAt)),
-      db
-        .select()
-        .from(facts)
-        .where(and(eq(facts.requestId, id), isNull(facts.supersededBy)))
-        .orderBy(asc(facts.createdAt)),
-      db
-        .select()
-        .from(classificationHistory)
-        .where(eq(classificationHistory.requestId, id))
-        .orderBy(desc(classificationHistory.createdAt)),
-      db
-        .select()
-        .from(agentRuns)
-        .where(eq(agentRuns.requestId, id))
-        .orderBy(desc(agentRuns.startedAt)),
-      db
-        .select()
-        .from(auditLog)
-        .where(eq(auditLog.requestId, id))
-        .orderBy(asc(auditLog.createdAt)),
-    ]);
+  const [
+    requesterRows,
+    msgRows,
+    factRows,
+    clsRows,
+    runRows,
+    auditRows,
+    evRows,
+    hypRows,
+    patchRows,
+    prRows,
+    escRows,
+  ] = await Promise.all([
+    db.select().from(users).where(eq(users.id, reqRows[0].requesterId)).limit(1),
+    db
+      .select()
+      .from(messages)
+      .where(eq(messages.requestId, id))
+      .orderBy(asc(messages.createdAt)),
+    db
+      .select()
+      .from(facts)
+      .where(and(eq(facts.requestId, id), isNull(facts.supersededBy)))
+      .orderBy(asc(facts.createdAt)),
+    db
+      .select()
+      .from(classificationHistory)
+      .where(eq(classificationHistory.requestId, id))
+      .orderBy(desc(classificationHistory.createdAt)),
+    db
+      .select()
+      .from(agentRuns)
+      .where(eq(agentRuns.requestId, id))
+      .orderBy(desc(agentRuns.startedAt)),
+    db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.requestId, id))
+      .orderBy(asc(auditLog.createdAt)),
+    db
+      .select()
+      .from(evidence)
+      .where(eq(evidence.requestId, id))
+      .orderBy(asc(evidence.createdAt)),
+    db
+      .select()
+      .from(hypotheses)
+      .where(eq(hypotheses.requestId, id))
+      .orderBy(desc(hypotheses.createdAt)),
+    db
+      .select()
+      .from(patches)
+      .where(eq(patches.requestId, id))
+      .orderBy(desc(patches.createdAt)),
+    db
+      .select()
+      .from(pullRequests)
+      .where(eq(pullRequests.requestId, id))
+      .orderBy(desc(pullRequests.createdAt)),
+    db
+      .select()
+      .from(escalations)
+      .where(eq(escalations.requestId, id))
+      .orderBy(desc(escalations.createdAt)),
+  ]);
+
+  const testRunRows =
+    patchRows.length > 0
+      ? await db
+          .select()
+          .from(testRuns)
+          .where(eq(testRuns.patchId, patchRows[0].id))
+          .orderBy(desc(testRuns.createdAt))
+      : [];
 
   const initialData: RequestDetailData = {
     request: reqRows[0],
@@ -79,6 +126,12 @@ export default async function RequestDetailPage({
     classificationHistory: clsRows,
     agentRuns: runRows,
     auditLog: auditRows,
+    evidence: evRows,
+    hypotheses: hypRows,
+    patches: patchRows,
+    testRuns: testRunRows,
+    pullRequests: prRows,
+    escalations: escRows,
   };
 
   return (

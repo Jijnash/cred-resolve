@@ -1,0 +1,11 @@
+{
+  "Team A": {
+    "uses_default": true
+  },
+  "Team B": {
+    "uses_default": false,
+    "end": "17:00",
+    "policy_ref": null,
+    "note": "Override added during pilot; no compliance restriction requires 17:00."
+  }
+}

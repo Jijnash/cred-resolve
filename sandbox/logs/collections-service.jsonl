@@ -1,0 +1,3 @@
+{"ts":"2026-12-13T02:05:12+05:30","level":"INFO","service":"collections-service","msg":"NACH autopay batch settled","count":12,"channel":"NACH"}
+{"ts":"2026-12-13T10:15:00+05:30","level":"WARN","service":"collections-service","msg":"Payment reversed by bank","status":"REVERSED","channel":"UPI"}
+{"ts":"2026-12-13T11:30:00+05:30","level":"WARN","service":"collections-service","msg":"Ops dashboard summary differs from finance report","dashboard_vs_finance":"mismatch"}

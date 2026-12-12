@@ -4,10 +4,14 @@
  * Every tool is wrapped with policy checks and audit logging.
  */
 import { createConversationTools } from "./conversation";
+import { createInvestigationTools } from "./investigation";
+import { createFixTools } from "./fix";
 import type { ToolContext } from "./types";
 
 export function createAgentTools(ctx: ToolContext) {
   return {
     ...createConversationTools(ctx),
+    ...createInvestigationTools(ctx),
+    ...createFixTools(ctx),
   };
 }
