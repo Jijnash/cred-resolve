@@ -126,6 +126,51 @@ export function RequestWorkspace({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prBusy, setPrBusy] = useState<string | null>(null);
+  const [overrideClass, setOverrideClass] = useState(
+    initialData.request.classification || "bug"
+  );
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overrideBusy, setOverrideBusy] = useState(false);
+
+  async function submitOverride(e: React.FormEvent) {
+    e.preventDefault();
+    if (!overrideReason.trim()) return;
+    setOverrideBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/requests/${data.request.id}/classification`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            classification: overrideClass,
+            reason: overrideReason,
+          }),
+        }
+      );
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(b.error || "Override failed");
+      } else {
+        setOverrideReason("");
+        await refresh();
+      }
+    } finally {
+      setOverrideBusy(false);
+    }
+  }
+
+  async function retryAgent() {
+    setSending(true);
+    setError(null);
+    try {
+      await fetch(`/api/requests/${data.request.id}/retry`, { method: "POST" });
+      await refresh();
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function reviewPr(prId: string, action: "merge" | "reject") {
     setPrBusy(prId);
@@ -378,6 +423,62 @@ export function RequestWorkspace({
                     </div>
                   )}
                 </div>
+
+                {(currentUser.role === "engineer" ||
+                  currentUser.role === "pm" ||
+                  currentUser.role === "admin") && (
+                  <form
+                    onSubmit={submitOverride}
+                    className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                  >
+                    <h3 className="text-xs font-semibold text-slate-800">
+                      Human Classification Override (recorded as feedback)
+                    </h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <select
+                        value={overrideClass}
+                        onChange={(e) => setOverrideClass(e.target.value)}
+                        className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                      >
+                        <option value="bug">bug</option>
+                        <option value="feature">feature</option>
+                        <option value="enhancement">enhancement</option>
+                        <option value="config_ops">config_ops</option>
+                        <option value="duplicate">duplicate</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={overrideReason}
+                        onChange={(e) => setOverrideReason(e.target.value)}
+                        placeholder="Reason for override..."
+                        className="flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        disabled={overrideBusy || !overrideReason.trim()}
+                        className="rounded bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        Override
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {data.agentRuns.some((r) => r.status === "failed") && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
+                    <span className="font-medium text-amber-900">
+                      A previous agent run failed.
+                    </span>{" "}
+                    <button
+                      type="button"
+                      onClick={retryAgent}
+                      disabled={sending}
+                      className="ml-2 rounded bg-amber-800 px-2.5 py-1 font-medium text-white hover:bg-amber-900"
+                    >
+                      Retry Agent Run
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
