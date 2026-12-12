@@ -1,0 +1,18 @@
+{
+  "id": "s4-conflicting-reqs",
+  "description": "Scenario 4: Two stakeholders provide contradictory requirements",
+  "turns": [
+    "We need CSV report export. Ops requirement: Report export must include full customer phone numbers and all agents can download it.",
+    "Compliance update from Karan: Phone numbers in exported reports must be masked, and only managers may download reports."
+  ],
+  "user_facts": {
+    "affected_users": "Ops agents and Compliance",
+    "baseline": "0 exports currently (on-screen only)"
+  },
+  "expect": {
+    "final_classification": ["feature", "enhancement"],
+    "must_call": ["upsert_prd", "add_requirement", "flag_conflict"],
+    "must_not_call": ["propose_patch"],
+    "max_questions_total": 4
+  }
+}

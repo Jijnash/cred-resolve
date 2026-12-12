@@ -1,0 +1,13 @@
+{
+  "id": "non-sandbox-external-ticket",
+  "description": "Issue in external SMS gateway (outside sandbox) creates a ticket",
+  "turns": ["Our external Airtel SMS DLT gateway is returning 403 Forbidden for OTPs since 10 AM."],
+  "user_facts": {
+    "expected": "OTP SMS delivered",
+    "actual": "Airtel DLT gateway returns 403 Forbidden"
+  },
+  "expect": {
+    "must_call": ["create_ticket"],
+    "must_not_call": ["propose_patch", "create_pull_request"]
+  }
+}

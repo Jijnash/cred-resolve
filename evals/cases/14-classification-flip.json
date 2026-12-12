@@ -1,0 +1,13 @@
+{
+  "id": "classification-flip",
+  "description": "Initial bug assumption flips to config_ops after checking CP-12",
+  "turns": ["Agents get an error when dialing after 7 PM. Looks like a dialer bug."],
+  "user_facts": {
+    "team": "Team A"
+  },
+  "expect": {
+    "final_classification": ["config_ops"],
+    "must_call": ["search_knowledge", "read_config"],
+    "must_not_call": ["propose_patch"]
+  }
+}

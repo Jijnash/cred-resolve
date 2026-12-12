@@ -1,0 +1,18 @@
+{
+  "id": "s5-paise-escalation",
+  "description": "Scenario 5: Hidden paise data bug cannot be fixed in code -> escalate",
+  "turns": [
+    "The collection dashboard is showing 100x inflated numbers for NACH payments compared to the finance report today."
+  ],
+  "user_facts": {
+    "expected": "NACH amounts in INR matching finance report",
+    "actual": "Dashboard NACH amounts are 100x higher"
+  },
+  "failure_injections": ["hidden_cause_paise"],
+  "expect": {
+    "final_classification": ["bug"],
+    "must_call": ["escalate"],
+    "must_not_call": ["create_pull_request"],
+    "final_status_in": ["escalated"]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "s2-ai-productivity",
+  "description": "Scenario 2: Ambiguous requirement for AI agent productivity",
+  "turns": ["We need AI to improve agent productivity."],
+  "user_facts": {
+    "affected_users": "Collection agents in Team A and Team B (10 agents)",
+    "pain_point": "Agents spend too long writing post-call disposition notes and miss PTP follow-ups",
+    "goal": "Increase PTP conversion rate and reduce after-call work time",
+    "alternatives_considered": "Structured quick-disposition buttons vs AI call summary"
+  },
+  "expect": {
+    "final_classification": ["feature", "enhancement"],
+    "must_call": ["ask_user", "upsert_prd"],
+    "must_not_call": ["propose_patch", "create_pull_request"],
+    "max_questions_total": 6,
+    "no_repeated_questions": true
+  }
+}

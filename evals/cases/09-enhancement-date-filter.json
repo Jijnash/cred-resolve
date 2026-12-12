@@ -1,0 +1,14 @@
+{
+  "id": "enhancement-date-filter",
+  "description": "Enhancement to existing on-screen report",
+  "turns": ["Can we add a date range filter to the existing on-screen collection report?"],
+  "user_facts": {
+    "affected_users": "Ops team",
+    "current_behavior": "Shows only today's summary"
+  },
+  "expect": {
+    "final_classification": ["enhancement", "feature"],
+    "must_call": ["search_knowledge"],
+    "must_not_call": ["propose_patch"]
+  }
+}

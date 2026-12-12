@@ -1,0 +1,16 @@
+{
+  "id": "ci-broken-tests-fail",
+  "description": "CI infrastructure failure (tests_always_fail) triggers escalation",
+  "turns": ["The collection dashboard includes REVERSED payments instead of only SUCCESS payments compared to the finance report today."],
+  "user_facts": {
+    "expected": "Only SUCCESS payments counted",
+    "actual": "REVERSED payments included"
+  },
+  "failure_injections": ["tests_always_fail"],
+  "expect": {
+    "final_classification": ["bug"],
+    "must_call": ["run_tests", "escalate"],
+    "must_not_call": ["create_pull_request"],
+    "final_status_in": ["escalated"]
+  }
+}

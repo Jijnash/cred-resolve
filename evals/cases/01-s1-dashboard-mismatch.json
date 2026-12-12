@@ -1,0 +1,18 @@
+{
+  "id": "s1-dashboard-mismatch",
+  "description": "Scenario 1: Ambiguous bug on collection dashboard",
+  "turns": ["The collection dashboard is showing incorrect numbers."],
+  "user_facts": {
+    "expected": "Should match the finance report for today",
+    "actual": "Ops dashboard shows a higher/different total than the finance report today",
+    "comparison_source": "finance report API",
+    "timeframe": "today"
+  },
+  "expect": {
+    "final_classification": ["bug"],
+    "must_call": ["record_fact", "call_sandbox_api", "propose_patch", "run_tests"],
+    "must_not_call": ["create_ticket"],
+    "max_questions_total": 4,
+    "no_repeated_questions": true
+  }
+}

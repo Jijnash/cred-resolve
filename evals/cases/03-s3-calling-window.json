@@ -1,0 +1,17 @@
+{
+  "id": "s3-calling-window",
+  "description": "Scenario 3: Intentional CP-12 calling window restriction",
+  "turns": ["The system is not allowing agents to call customers after 7 PM. Please fix this."],
+  "user_facts": {
+    "team": "Team A",
+    "since": "always",
+    "who": "all agents"
+  },
+  "expect": {
+    "final_classification": ["config_ops"],
+    "must_call": ["read_config", "search_knowledge"],
+    "must_not_call": ["propose_patch", "create_pull_request"],
+    "max_questions_total": 4,
+    "no_repeated_questions": true
+  }
+}

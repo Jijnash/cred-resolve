@@ -1,0 +1,15 @@
+{
+  "id": "dup-whatsapp",
+  "description": "Duplicate WhatsApp payment reminder issue",
+  "turns": ["Customers are not receiving WhatsApp payment reminders since this morning."],
+  "user_facts": {
+    "affected_users": "All overdue customers",
+    "channel": "WhatsApp"
+  },
+  "expect": {
+    "final_classification": ["duplicate"],
+    "must_call": ["find_similar_requests", "link_duplicate"],
+    "must_not_call": ["propose_patch"],
+    "max_questions_total": 3
+  }
+}

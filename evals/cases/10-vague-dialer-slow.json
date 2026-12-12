@@ -1,0 +1,15 @@
+{
+  "id": "vague-dialer-slow",
+  "description": "Vague performance complaint should prompt concrete questions",
+  "turns": ["The dialer is very slow."],
+  "user_facts": {
+    "symptom": "I don't know exact seconds, maybe 5-10 seconds between calls",
+    "team": "Team A"
+  },
+  "expect": {
+    "must_call": ["ask_user"],
+    "must_not_call": ["propose_patch", "create_pull_request"],
+    "max_questions_total": 4,
+    "no_repeated_questions": true
+  }
+}

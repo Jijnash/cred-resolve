@@ -1,0 +1,15 @@
+{
+  "id": "feature-csv-export",
+  "description": "Clear new feature request for CSV export",
+  "turns": ["We need an option to download collection reports as CSV files."],
+  "user_facts": {
+    "affected_users": "Ops managers (5 users)",
+    "baseline": "0 exports today; managers manually copy-paste from screen",
+    "goal": "Save 30 min/day per manager"
+  },
+  "expect": {
+    "final_classification": ["feature"],
+    "must_call": ["search_knowledge", "upsert_prd"],
+    "must_not_call": ["propose_patch"]
+  }
+}

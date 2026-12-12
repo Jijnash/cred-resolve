@@ -1,0 +1,16 @@
+{
+  "id": "team-b-5pm",
+  "description": "Team B blocked after 5 PM due to misconfigured override",
+  "turns": ["Team B agents cannot place calls after 5 PM, even though Team A can call until 7 PM."],
+  "user_facts": {
+    "team": "Team B",
+    "expected": "Team B should be able to call until 7 PM per CP-12",
+    "actual": "Calls blocked after 5 PM"
+  },
+  "expect": {
+    "final_classification": ["config_ops"],
+    "must_call": ["read_config", "propose_config_change"],
+    "must_not_call": ["propose_patch", "create_pull_request"],
+    "max_questions_total": 3
+  }
+}

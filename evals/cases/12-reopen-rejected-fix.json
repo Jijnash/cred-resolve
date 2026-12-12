@@ -1,0 +1,15 @@
+{
+  "id": "reopen-rejected-fix",
+  "description": "Requester reports issue is still broken after fix",
+  "turns": [
+    "The collection dashboard is showing incorrect numbers compared to the finance report today.",
+    "Still broken: I checked again and the totals still differ."
+  ],
+  "user_facts": {
+    "expected": "Match finance report",
+    "actual": "Still differs"
+  },
+  "expect": {
+    "must_not_call": ["create_ticket"]
+  }
+}
