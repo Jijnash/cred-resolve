@@ -26,7 +26,8 @@ export const pool =
   globalForDb.pool ??
   new Pool({
     connectionString,
-    max: 10,
+    max: isLocal ? 10 : 2,
+    idleTimeoutMillis: 10000,
     ssl: isLocal ? false : { rejectUnauthorized: false },
   });
 
