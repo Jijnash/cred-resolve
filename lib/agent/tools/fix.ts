@@ -75,7 +75,7 @@ export function createFixTools(ctx: ToolContext) {
     propose_patch: tool({
       description:
         "Propose a full-file replacement patch under sandbox/<service>/src/. Cannot edit tests/ or config/. Subject to MAX_FIX_ATTEMPTS.",
-      parameters: z.object({
+      inputSchema: z.object({
         path: z.string(),
         new_content: z.string(),
         rationale: z.string(),
@@ -136,7 +136,7 @@ export function createFixTools(ctx: ToolContext) {
     run_tests: tool({
       description:
         "Run the fixed sandbox test suite against a proposed patch inside node:vm.",
-      parameters: z.object({
+      inputSchema: z.object({
         patch_id: z.string(),
       }),
       execute: async (input) =>
@@ -214,7 +214,7 @@ export function createFixTools(ctx: ToolContext) {
     create_pull_request: tool({
       description:
         "Create a local Pull Request for engineer review. Policy requires the latest test run for this patch to be 100% green.",
-      parameters: z.object({
+      inputSchema: z.object({
         patch_id: z.string(),
         title: z.string(),
         body: z.string(),
@@ -275,7 +275,7 @@ export function createFixTools(ctx: ToolContext) {
     escalate: tool({
       description:
         "Escalate an unresolved issue to a human owner with a complete investigation packet assembled from DB records.",
-      parameters: z.object({
+      inputSchema: z.object({
         summary: z.string(),
         recommended_owner_role: z.enum(["engineer", "pm", "admin"]),
       }),

@@ -103,7 +103,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     read_logs: tool({
       description:
         "Read structured JSONL logs for a sandbox service ('collections-service' or 'dialer-service').",
-      parameters: z.object({
+      inputSchema: z.object({
         service: z.enum(["collections-service", "dialer-service"]),
         level: z.string().optional(),
         contains: z.string().optional(),
@@ -154,7 +154,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     call_sandbox_api: tool({
       description:
         "Call an allowlisted sandbox API endpoint (/api/sandbox/collections/dashboard, /api/sandbox/collections/finance, /api/sandbox/dialer/check).",
-      parameters: z.object({
+      inputSchema: z.object({
         endpoint: z.string(),
         params: z.record(z.string()).optional(),
       }),
@@ -167,7 +167,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     query_sandbox_db: tool({
       description:
         "Run a read-only SELECT query against the sandbox schema (tables: agents, accounts, payments, call_attempts). Max 200 rows, 3s timeout.",
-      parameters: z.object({
+      inputSchema: z.object({
         sql: z.string(),
       }),
       execute: async (input) =>
@@ -220,7 +220,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     list_source_files: tool({
       description:
         "List source, test, and config files for a sandbox service ('collections-service' or 'dialer-service').",
-      parameters: z.object({
+      inputSchema: z.object({
         service: z.enum(["collections-service", "dialer-service"]),
       }),
       execute: async (input) =>
@@ -232,7 +232,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     read_source: tool({
       description:
         "Read a source or test file inside sandbox/ (overlays any merged PR patches).",
-      parameters: z.object({
+      inputSchema: z.object({
         path: z.string(),
       }),
       execute: async (input) =>
@@ -245,7 +245,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     read_config: tool({
       description:
         "Read all JSON config files for a sandbox service ('collections-service' or 'dialer-service').",
-      parameters: z.object({
+      inputSchema: z.object({
         service: z.enum(["collections-service", "dialer-service"]),
       }),
       execute: async (input) =>
@@ -265,7 +265,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     record_evidence: tool({
       description:
         "Persist a verified piece of evidence (log, db, api, source, config) and get an evidence ID to cite in hypotheses.",
-      parameters: z.object({
+      inputSchema: z.object({
         kind: z.enum(["log", "db", "api", "source", "config"]),
         summary: z.string(),
         raw_ref: z.record(z.unknown()).optional(),
@@ -293,7 +293,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     record_hypothesis: tool({
       description:
         "Record a root-cause hypothesis backed by evidence_ids.",
-      parameters: z.object({
+      inputSchema: z.object({
         statement: z.string(),
         evidence_ids: z.array(z.string()).min(1),
         confidence: z.number().min(0).max(1),
@@ -322,7 +322,7 @@ export function createInvestigationTools(ctx: ToolContext) {
     reject_hypothesis: tool({
       description:
         "Mark an earlier hypothesis as rejected when tests or new evidence disprove it.",
-      parameters: z.object({
+      inputSchema: z.object({
         id: z.string(),
         reason: z.string(),
       }),

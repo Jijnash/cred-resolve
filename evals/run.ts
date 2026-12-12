@@ -83,23 +83,26 @@ async function runSingleCase(evalCase: EvalCase): Promise<EvalCaseResult> {
     await runAgentTurn({ requestId, actingUser, trigger: "eval" });
   }
 
-  for (let sim = 0; sim < 2; sim++) {
-    const reqNow = await db
-      .select()
-      .from(requests)
-      .where(eq(requests.id, requestId))
-      .limit(1);
-    if (reqNow[0]?.status !== "gathering") break;
-
+  for (let sim = 0; sim < 3; sim++) {
     const msgs = await db
       .select()
       .from(messages)
       .where(eq(messages.requestId, requestId));
-    const lastAgent = [...msgs].reverse().find((m) => m.authorType === "agent");
-    if (!lastAgent?.questions || lastAgent.questions.length === 0) break;
+    const ordered = [...msgs].sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+    );
+    const lastMsg = ordered[ordered.length - 1];
+    if (
+      !lastMsg ||
+      lastMsg.authorType !== "agent" ||
+      !lastMsg.questions ||
+      lastMsg.questions.length === 0
+    ) {
+      break;
+    }
 
     const reply = await simulateUserReply(
-      lastAgent.questions,
+      lastMsg.questions,
       evalCase.user_facts
     );
     await db.insert(messages).values({
@@ -179,6 +182,9 @@ async function main() {
   console.log(`Running ${cases.length} evaluation case(s)...`);
   const results: EvalCaseResult[] = [];
   for (const c of cases) {
+    if (results.length > 0) {
+      await new Promise((r) => setTimeout(r, 3000));
+    }
     try {
       const res = await runSingleCase(c);
       results.push(res);

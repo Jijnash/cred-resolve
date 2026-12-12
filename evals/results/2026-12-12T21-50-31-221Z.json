@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-12T21:50:31.221Z",
+  "model": "gemini-3.5-flash-lite",
+  "fastModel": "gemini-3.5-flash-lite",
+  "total": 1,
+  "passed": 1,
+  "results": [
+    {
+      "id": "s3-calling-window",
+      "passed": true,
+      "checks": {
+        "classificationOk": true,
+        "mustCallOk": true,
+        "mustNotCallOk": true,
+        "maxQuestionsOk": true,
+        "noRepeatedQuestionsOk": true,
+        "finalStatusOk": true
+      },
+      "actualClassification": "config_ops",
+      "actualStatus": "classified",
+      "toolsCalled": [
+        "read_config",
+        "search_knowledge",
+        "record_fact",
+        "update_classification",
+        "notify_requester",
+        "ask_user"
+      ],
+      "questionsAsked": [
+        "What time should the evening calling window be extended to (e.g., 20:00 or 21:00)?",
+        "Does this apply to all teams or a specific team?"
+      ],
+      "tokensIn": 25739,
+      "tokensOut": 575,
+      "costUsd": 0.004206,
+      "latencyMs": 9760,
+      "llmJudgeScore": 5,
+      "llmJudgeNote": "The agent asked concise, highly relevant clarifying questions to determine the new time and scope, leading to an accurate configuration classification."
+    }
+  ]
+}

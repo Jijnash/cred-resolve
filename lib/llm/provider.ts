@@ -7,10 +7,10 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGroq } from "@ai-sdk/groq";
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModel } from "ai";
 import { config } from "@/lib/config";
 
-export function getModel(tier: "main" | "fast" = "main"): LanguageModelV1 {
+export function getModel(tier: "main" | "fast" = "main"): LanguageModel {
   const modelId = tier === "fast" ? config.llmModelFast : config.llmModel;
 
   switch (config.llmProvider) {

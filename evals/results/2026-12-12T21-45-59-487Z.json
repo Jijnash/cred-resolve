@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-12T21:45:59.494Z",
+  "model": "gemini-3.5-flash-lite",
+  "fastModel": "gemini-3.5-flash-lite",
+  "total": 1,
+  "passed": 0,
+  "results": [
+    {
+      "id": "s3-calling-window",
+      "passed": false,
+      "checks": {
+        "classificationOk": false,
+        "mustCallOk": false,
+        "mustNotCallOk": true,
+        "maxQuestionsOk": true,
+        "noRepeatedQuestionsOk": true,
+        "finalStatusOk": true
+      },
+      "actualClassification": null,
+      "actualStatus": "new",
+      "toolsCalled": [],
+      "questionsAsked": [],
+      "tokensIn": 0,
+      "tokensOut": 0,
+      "costUsd": 0,
+      "latencyMs": 9419,
+      "llmJudgeScore": 5,
+      "llmJudgeNote": "The agent correctly identified the issue and asked clarifying questions regarding timezone rules, exception handling, and compliance policies."
+    }
+  ]
+}

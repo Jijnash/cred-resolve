@@ -63,7 +63,7 @@ export function createConversationTools(ctx: ToolContext) {
     ask_user: tool({
       description:
         "Ask the requester 1 to 3 concise, contextual follow-up questions to gather missing facts or clarify ambiguities. Calling this ends your current turn.",
-      parameters: z.object({
+      inputSchema: z.object({
         questions: z.array(z.string()).min(1).max(3),
         why: z.string().describe("Brief reason why these questions are needed"),
       }),
@@ -104,7 +104,7 @@ export function createConversationTools(ctx: ToolContext) {
     record_fact: tool({
       description:
         "Store a structured fact learned from the user, evidence, or knowledge base. Use keys like 'expected', 'actual', 'affected_users', 'timeframe', 'comparison_source', 'scope', 'impact'.",
-      parameters: z.object({
+      inputSchema: z.object({
         key: z.string(),
         value: z.string(),
         source: z.enum(["user", "evidence", "knowledge"]),
@@ -152,7 +152,7 @@ export function createConversationTools(ctx: ToolContext) {
     update_classification: tool({
       description:
         "Classify or re-classify the request (bug, feature, enhancement, config_ops, duplicate) with confidence, reasoning, readiness (0-1), and missing_facts.",
-      parameters: z.object({
+      inputSchema: z.object({
         type: z.enum([
           "bug",
           "feature",
@@ -238,7 +238,7 @@ export function createConversationTools(ctx: ToolContext) {
     set_status: tool({
       description:
         "Transition the request status (validated by policy rules). E.g. investigating, defining, duplicate, awaiting_validation, escalated.",
-      parameters: z.object({
+      inputSchema: z.object({
         status: z.enum([
           "gathering",
           "classified",
@@ -289,7 +289,7 @@ export function createConversationTools(ctx: ToolContext) {
     search_knowledge: tool({
       description:
         "Search historical resolved bugs, product docs, PRDs, business rules (like CP-12), and past human feedback using Postgres full-text search.",
-      parameters: z.object({
+      inputSchema: z.object({
         query: z.string(),
         kinds: z
           .array(
@@ -364,7 +364,7 @@ export function createConversationTools(ctx: ToolContext) {
     find_similar_requests: tool({
       description:
         "Search past requests to detect duplicates or recurring issues (returns matches + whether recurring >= 2 in 30 days).",
-      parameters: z.object({
+      inputSchema: z.object({
         text: z.string(),
       }),
       execute: async (input) =>
@@ -434,7 +434,7 @@ export function createConversationTools(ctx: ToolContext) {
     link_duplicate: tool({
       description:
         "Link the current request as a duplicate of an existing request and mark recurring if >= 2 similar requests in 30 days.",
-      parameters: z.object({
+      inputSchema: z.object({
         original_request_id: z.string(),
         reasoning: z.string(),
       }),

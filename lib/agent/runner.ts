@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { generateText, type CoreMessage } from "ai";
+import { generateText, stepCountIs, type ModelMessage } from "ai";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
@@ -254,7 +254,7 @@ export async function runAgentTurn(params: {
     const dynamicContext = await buildDynamicContext(params.requestId, latestText);
     const systemPrompt = `${basePrompt}\n\n${dynamicContext}`;
 
-    const coreMessages: CoreMessage[] = orderedMsgs.map((m) => ({
+    const coreMessages: ModelMessage[] = orderedMsgs.map((m) => ({
       role: m.authorType === "user" ? "user" : "assistant",
       content: m.content,
     }));
@@ -297,11 +297,11 @@ export async function runAgentTurn(params: {
           system: systemPrompt,
           messages: coreMessages,
           tools,
-          maxSteps: config.agentMaxSteps,
+          stopWhen: stepCountIs(config.agentMaxSteps),
           onStepFinish: async (step) => {
             steps++;
-            const stepIn = step.usage?.promptTokens ?? 0;
-            const stepOut = step.usage?.completionTokens ?? 0;
+            const stepIn = step.usage?.inputTokens ?? 0;
+            const stepOut = step.usage?.outputTokens ?? 0;
             totalIn += stepIn;
             totalOut += stepOut;
             const stepCost = estimateCostUsd(stepIn, stepOut, "main");

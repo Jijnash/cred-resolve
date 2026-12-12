@@ -61,7 +61,7 @@ export function createOwnershipTools(ctx: ToolContext) {
     notify_requester: tool({
       description:
         "Send a progress update or resolution explanation to the requester in the request chat.",
-      parameters: z.object({
+      inputSchema: z.object({
         message: z.string(),
       }),
       execute: async (input) =>
@@ -81,7 +81,7 @@ export function createOwnershipTools(ctx: ToolContext) {
     request_validation: tool({
       description:
         "Move the request to 'awaiting_validation' and ask the requester to confirm the fix or resolution works.",
-      parameters: z.object({
+      inputSchema: z.object({
         message: z.string(),
       }),
       execute: async (input) =>
@@ -122,7 +122,7 @@ export function createOwnershipTools(ctx: ToolContext) {
     reopen: tool({
       description:
         "Reopen a request when the requester reports the resolution did not work.",
-      parameters: z.object({
+      inputSchema: z.object({
         reason: z.string(),
       }),
       execute: async (input) =>
@@ -152,7 +152,7 @@ export function createOwnershipTools(ctx: ToolContext) {
     schedule_follow_up: tool({
       description:
         "Schedule a follow-up reminder for a stakeholder, approver, or assignee.",
-      parameters: z.object({
+      inputSchema: z.object({
         target_user_id: z.string(),
         message: z.string(),
         due_in_hours: z.number().min(1).max(168),
@@ -178,7 +178,7 @@ export function createOwnershipTools(ctx: ToolContext) {
     create_ticket: tool({
       description:
         "Create a standalone engineering/ops ticket when an issue is outside the sandbox or cannot be autonomously patched.",
-      parameters: z.object({
+      inputSchema: z.object({
         title: z.string(),
         description: z.string(),
         type: z.enum(["bug", "ops", "external"]),

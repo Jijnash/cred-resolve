@@ -84,7 +84,7 @@ export function createPmTools(ctx: ToolContext) {
     upsert_prd: tool({
       description:
         "Create a new PRD (version 1) for this request if one does not exist, or return the existing PRD.",
-      parameters: z.object({
+      inputSchema: z.object({
         title: z.string(),
       }),
       execute: async (input) =>
@@ -145,7 +145,7 @@ export function createPmTools(ctx: ToolContext) {
     update_prd_section: tool({
       description:
         "Update a section of the PRD, creating a new immutable PRD version. For 'goals_and_success_metrics', include baseline, target, and how measured. For 'assumptions', mark each as [confirmed] or [unconfirmed].",
-      parameters: z.object({
+      inputSchema: z.object({
         prd_id: z.string(),
         section: z.enum(PRD_SECTION_KEYS),
         content: z.string(),
@@ -210,7 +210,7 @@ export function createPmTools(ctx: ToolContext) {
     add_requirement: tool({
       description:
         "Add a stakeholder requirement to a PRD. Returns existing requirements so you can check for contradictions with agreed requirements and call flag_conflict if needed.",
-      parameters: z.object({
+      inputSchema: z.object({
         prd_id: z.string(),
         text: z.string(),
         stakeholder_user_id: z.string(),
@@ -251,7 +251,7 @@ export function createPmTools(ctx: ToolContext) {
     flag_conflict: tool({
       description:
         "Flag a contradiction between two requirements without overwriting an agreed requirement. Blocks PRD approval until a PM resolves it.",
-      parameters: z.object({
+      inputSchema: z.object({
         requirement_a_id: z.string(),
         requirement_b_id: z.string(),
         explanation: z.string(),
@@ -313,7 +313,7 @@ export function createPmTools(ctx: ToolContext) {
     request_approval: tool({
       description:
         "Request PM approval for a PRD version. Blocked by Policy Rule 6 if there are open conflicts or empty required sections.",
-      parameters: z.object({
+      inputSchema: z.object({
         prd_version_id: z.string(),
         approver_role: z.enum(["pm", "engineer", "admin"]).default("pm"),
         note: z.string(),
@@ -380,7 +380,7 @@ export function createPmTools(ctx: ToolContext) {
     create_tickets: tool({
       description:
         "Create actionable engineering tickets from an approved PRD version (enforces Policy Rule 7).",
-      parameters: z.object({
+      inputSchema: z.object({
         prd_version_id: z.string(),
         tickets: z
           .array(
@@ -450,7 +450,7 @@ export function createPmTools(ctx: ToolContext) {
     propose_config_change: tool({
       description:
         "Propose a configuration change (e.g., Team B dialer calling window) that requires PM/Compliance approval.",
-      parameters: z.object({
+      inputSchema: z.object({
         service: z.string(),
         key: z.string(),
         current: z.string(),
