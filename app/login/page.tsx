@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { LoginPicker } from "./LoginPicker";
+import { BootstrapButton } from "./BootstrapButton";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,7 @@ export default async function LoginPage() {
 
         <div className="mt-5">
           {allUsers.length === 0 ? (
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              No users found. Run <code className="font-mono">npm run seed</code> first.
-            </div>
+            <BootstrapButton />
           ) : (
             <LoginPicker users={allUsers} />
           )}
