@@ -2,6 +2,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
+if (!process.env.DATABASE_URL) {
+  try {
+    process.loadEnvFile(".env.local");
+  } catch {
+    // .env.local optional if env vars are already set
+  }
+}
+
 const globalForDb = globalThis as unknown as {
   pool: Pool | undefined;
 };
