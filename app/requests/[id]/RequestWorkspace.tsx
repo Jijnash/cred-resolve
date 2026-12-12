@@ -109,6 +109,55 @@ export interface RequestDetailData {
     ownerRole: string;
     packet: unknown;
   }>;
+  prd?: {
+    prd: { id: string; title: string; status: string; currentVersion: number };
+    versions: Array<{
+      id: string;
+      version: number;
+      sections: Record<string, unknown>;
+      changeNote: string | null;
+      createdBy: string;
+    }>;
+    requirements: Array<{
+      id: string;
+      text: string;
+      stakeholderId: string;
+      status: string;
+      rationale: string | null;
+      supersededBy: string | null;
+    }>;
+    conflicts: Array<{
+      id: string;
+      requirementAId: string;
+      requirementBId: string;
+      explanation: string;
+      questionForDecider: string | null;
+      status: string;
+      decisionId: string | null;
+    }>;
+    decisions: Array<{
+      id: string;
+      text: string;
+      decidedBy: string;
+    }>;
+  } | null;
+  approvals?: Array<{
+    id: string;
+    kind: string;
+    refId: string;
+    requestedRole: string;
+    status: string;
+    note: string | null;
+  }>;
+  tickets?: Array<{
+    id: string;
+    title: string;
+    description: string;
+    acceptanceCriteria: string | null;
+    status: string;
+    blockedBy: string | null;
+    blockerReason: string | null;
+  }>;
 }
 
 type TabKey = "overview" | "investigation" | "prd" | "tickets" | "trace";
@@ -131,6 +180,36 @@ export function RequestWorkspace({
   );
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideBusy, setOverrideBusy] = useState(false);
+  const [selectedPrdVersion, setSelectedPrdVersion] = useState<number | null>(
+    null
+  );
+  const [conflictText, setConflictText] = useState("");
+  const [conflictBusy, setConflictBusy] = useState<string | null>(null);
+
+  async function resolveConflict(
+    conflictId: string,
+    choice: "keep_a" | "keep_b" | "merged"
+  ) {
+    if (!conflictText.trim()) return;
+    setConflictBusy(conflictId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/conflicts/${conflictId}/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice, decisionText: conflictText }),
+      });
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(b.error || "Failed to resolve conflict");
+      } else {
+        setConflictText("");
+        await refresh();
+      }
+    } finally {
+      setConflictBusy(null);
+    }
+  }
 
   async function submitOverride(e: React.FormEvent) {
     e.preventDefault();
@@ -637,9 +716,169 @@ export function RequestWorkspace({
             )}
 
             {tab === "prd" && (
-              <p className="text-slate-500">
-                PRD panel (versions, requirements, conflicts, approvals) will be wired in M4.
-              </p>
+              <div className="space-y-5">
+                {!data.prd ? (
+                  <p className="text-slate-500">No PRD created for this request yet.</p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-semibold text-slate-900">
+                          {data.prd.prd.title}
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Status: {data.prd.prd.status} · Latest v{data.prd.prd.currentVersion}
+                        </p>
+                      </div>
+                      <select
+                        value={selectedPrdVersion ?? data.prd.prd.currentVersion}
+                        onChange={(e) => setSelectedPrdVersion(Number(e.target.value))}
+                        className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                      >
+                        {data.prd.versions.map((v) => (
+                          <option key={v.id} value={v.version}>
+                            v{v.version} — {v.changeNote || v.createdBy}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Open Conflicts */}
+                    {data.prd.conflicts.length > 0 && (
+                      <div className="space-y-2">
+                        <h3 className="font-semibold text-slate-900">
+                          Requirement Conflicts ({data.prd.conflicts.length})
+                        </h3>
+                        {data.prd.conflicts.map((c) => {
+                          const reqA = data.prd?.requirements.find(
+                            (r) => r.id === c.requirementAId
+                          );
+                          const reqB = data.prd?.requirements.find(
+                            (r) => r.id === c.requirementBId
+                          );
+                          return (
+                            <div
+                              key={c.id}
+                              className={`rounded-lg border p-3 text-xs ${
+                                c.status === "open"
+                                  ? "border-amber-300 bg-amber-50"
+                                  : "border-slate-200 bg-slate-50"
+                              }`}
+                            >
+                              <div className="flex justify-between font-semibold">
+                                <span>Conflict {c.id}</span>
+                                <span className="uppercase">{c.status}</span>
+                              </div>
+                              <p className="mt-1 text-slate-700">{c.explanation}</p>
+                              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <div className="rounded border border-slate-200 bg-white p-2">
+                                  <div className="font-semibold text-slate-600">Option A ({reqA?.status})</div>
+                                  <div className="mt-0.5 text-slate-800">{reqA?.text}</div>
+                                </div>
+                                <div className="rounded border border-slate-200 bg-white p-2">
+                                  <div className="font-semibold text-slate-600">Option B ({reqB?.status})</div>
+                                  <div className="mt-0.5 text-slate-800">{reqB?.text}</div>
+                                </div>
+                              </div>
+                              {c.status === "open" &&
+                                (currentUser.role === "pm" || currentUser.role === "admin") && (
+                                  <div className="mt-3 space-y-2">
+                                    <input
+                                      type="text"
+                                      value={conflictText}
+                                      onChange={(e) => setConflictText(e.target.value)}
+                                      placeholder="PM decision rationale or merged requirement..."
+                                      className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                    />
+                                    <div className="flex flex-wrap gap-2">
+                                      <button
+                                        onClick={() => resolveConflict(c.id, "keep_a")}
+                                        disabled={conflictBusy === c.id || !conflictText.trim()}
+                                        className="rounded bg-slate-800 px-2.5 py-1 text-white disabled:opacity-50"
+                                      >
+                                        Keep A
+                                      </button>
+                                      <button
+                                        onClick={() => resolveConflict(c.id, "keep_b")}
+                                        disabled={conflictBusy === c.id || !conflictText.trim()}
+                                        className="rounded bg-slate-800 px-2.5 py-1 text-white disabled:opacity-50"
+                                      >
+                                        Keep B
+                                      </button>
+                                      <button
+                                        onClick={() => resolveConflict(c.id, "merged")}
+                                        disabled={conflictBusy === c.id || !conflictText.trim()}
+                                        className="rounded bg-indigo-700 px-2.5 py-1 text-white disabled:opacity-50"
+                                      >
+                                        Save Merged Decision
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Requirements */}
+                    <div>
+                      <h3 className="font-semibold text-slate-900">
+                        Requirements ({data.prd.requirements.length})
+                      </h3>
+                      <div className="mt-2 space-y-1.5">
+                        {data.prd.requirements.map((r) => (
+                          <div
+                            key={r.id}
+                            className="flex items-start justify-between gap-2 rounded border border-slate-200 p-2 text-xs"
+                          >
+                            <div>
+                              <div className="text-slate-900">{r.text}</div>
+                              <div className="text-[11px] text-slate-500">
+                                Stakeholder: {r.stakeholderId}
+                                {r.supersededBy ? ` · Superseded by ${r.supersededBy}` : ""}
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                              {r.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Sections */}
+                    {(() => {
+                      const activeVer =
+                        data.prd?.versions.find(
+                          (v) =>
+                            v.version ===
+                            (selectedPrdVersion ?? data.prd?.prd.currentVersion)
+                        ) ?? data.prd?.versions[0];
+                      if (!activeVer) return null;
+                      return (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold text-slate-900">
+                            PRD Sections (v{activeVer.version})
+                          </h3>
+                          {Object.entries(activeVer.sections).map(([key, val]) => (
+                            <div key={key} className="rounded-lg border border-slate-200 p-3 text-xs">
+                              <div className="font-mono font-semibold text-slate-700">
+                                {key}
+                              </div>
+                              <div className="mt-1 whitespace-pre-wrap text-slate-800">
+                                {typeof val === "string"
+                                  ? val || "(empty)"
+                                  : JSON.stringify(val, null, 2)}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </>
+                )}
+              </div>
             )}
 
             {tab === "tickets" && (
