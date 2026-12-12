@@ -1,6 +1,6 @@
 # Autonomous AI Product & Engineering Agent
 
-- **Live URL**: https://cred-resolve-briim5jke-njijnash18-7897.vercel.app/
+- **Live URL**: https://cred-resolve-three.vercel.app/
 - **Repository**: https://github.com/Jijnash/cred-resolve
 
 An AI-native platform that takes ambiguous natural-language issues and product requests from initial triage through investigation, sandbox bug resolution or PRD authoring, human-in-the-loop approvals, validation, and closure.
