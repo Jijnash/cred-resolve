@@ -66,6 +66,25 @@ export function AdminPanel({
     }
   }
 
+  async function runFollowups() {
+    setBusy("followups");
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/followups/run", { method: "POST" });
+      const b = (await res.json().catch(() => ({}))) as {
+        remindersSent?: number;
+        error?: string;
+      };
+      if (res.ok) {
+        setStatusMsg(`Follow-up scan complete: ${b.remindersSent ?? 0} reminder(s) posted.`);
+      } else {
+        setStatusMsg(b.error || "Follow-up run failed");
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {!isAdmin && (
@@ -121,13 +140,22 @@ export function AdminPanel({
         <p className="mt-1 text-xs text-slate-500">
           Truncates app and sandbox tables and restores all seeded users, knowledge, and sandbox rows.
         </p>
-        <button
-          onClick={resetDemoData}
-          disabled={!isAdmin || busy === "reset"}
-          className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          {busy === "reset" ? "Resetting..." : "Reset Demo Data"}
-        </button>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button
+            onClick={resetDemoData}
+            disabled={!isAdmin || busy === "reset"}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            {busy === "reset" ? "Resetting..." : "Reset Demo Data"}
+          </button>
+          <button
+            onClick={runFollowups}
+            disabled={!isAdmin || busy === "followups"}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {busy === "followups" ? "Running..." : "Run Follow-ups Scan"}
+          </button>
+        </div>
       </section>
     </div>
   );

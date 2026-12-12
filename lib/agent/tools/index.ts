@@ -7,6 +7,7 @@ import { createConversationTools } from "./conversation";
 import { createInvestigationTools } from "./investigation";
 import { createFixTools } from "./fix";
 import { createPmTools } from "./pm";
+import { createOwnershipTools } from "./ownership";
 import type { ToolContext } from "./types";
 
 export function createAgentTools(ctx: ToolContext) {
@@ -15,5 +16,6 @@ export function createAgentTools(ctx: ToolContext) {
     ...createInvestigationTools(ctx),
     ...createFixTools(ctx),
     ...createPmTools(ctx),
+    ...createOwnershipTools(ctx),
   };
 }

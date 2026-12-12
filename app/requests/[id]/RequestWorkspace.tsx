@@ -185,6 +185,52 @@ export function RequestWorkspace({
   );
   const [conflictText, setConflictText] = useState("");
   const [conflictBusy, setConflictBusy] = useState<string | null>(null);
+  const [validating, setValidating] = useState(false);
+  const [ticketBusy, setTicketBusy] = useState<string | null>(null);
+
+  async function submitValidation(fixed: boolean) {
+    setValidating(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/requests/${data.request.id}/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fixed, comment: input.trim() || undefined }),
+      });
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(b.error || "Validation failed");
+      } else {
+        setInput("");
+        await refresh();
+      }
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function updateTicketStatus(
+    ticketId: string,
+    status: "todo" | "in_progress" | "blocked" | "done"
+  ) {
+    setTicketBusy(ticketId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/tickets/${ticketId}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(b.error || "Failed to update ticket");
+      } else {
+        await refresh();
+      }
+    } finally {
+      setTicketBusy(null);
+    }
+  }
 
   async function resolveConflict(
     conflictId: string,
@@ -380,6 +426,31 @@ export function RequestWorkspace({
             ))}
           </div>
           <form onSubmit={sendMessage} className="border-t border-slate-200 p-3">
+            {data.request.status === "awaiting_validation" && (
+              <div className="mb-2 flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs">
+                <span className="font-medium text-indigo-900">
+                  Did this resolve your issue?
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => submitValidation(true)}
+                    disabled={validating}
+                    className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    Yes, fixed
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => submitValidation(false)}
+                    disabled={validating}
+                    className="rounded border border-red-300 bg-white px-2.5 py-1 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    Still broken
+                  </button>
+                </div>
+              </div>
+            )}
             {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
             <div className="flex gap-2">
               <textarea
@@ -882,9 +953,61 @@ export function RequestWorkspace({
             )}
 
             {tab === "tickets" && (
-              <p className="text-slate-500">
-                Tickets panel will be wired in M4/M5.
-              </p>
+              <div className="space-y-3">
+                <h2 className="font-semibold text-slate-900">
+                  Engineering Tickets ({data.tickets?.length ?? 0})
+                </h2>
+                {!data.tickets?.length ? (
+                  <p className="text-xs text-slate-500">No tickets created yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {data.tickets.map((t) => (
+                      <div key={t.id} className="rounded-lg border border-slate-200 p-3 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-semibold text-slate-900">{t.title}</div>
+                            <p className="mt-1 text-slate-600">{t.description}</p>
+                            {t.acceptanceCriteria && (
+                              <p className="mt-1 text-slate-500">
+                                AC: {t.acceptanceCriteria}
+                              </p>
+                            )}
+                            {t.blockerReason && (
+                              <p className="mt-1 text-red-700">
+                                Blocked: {t.blockerReason}
+                              </p>
+                            )}
+                          </div>
+                          {currentUser.role === "engineer" ||
+                          currentUser.role === "pm" ||
+                          currentUser.role === "admin" ? (
+                            <select
+                              value={t.status}
+                              disabled={ticketBusy === t.id}
+                              onChange={(e) =>
+                                updateTicketStatus(
+                                  t.id,
+                                  e.target.value as "todo" | "in_progress" | "blocked" | "done"
+                                )
+                              }
+                              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                            >
+                              <option value="todo">todo</option>
+                              <option value="in_progress">in_progress</option>
+                              <option value="blocked">blocked</option>
+                              <option value="done">done</option>
+                            </select>
+                          ) : (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium">
+                              {t.status}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
             {tab === "trace" && (
