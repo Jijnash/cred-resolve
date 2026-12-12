@@ -6,7 +6,13 @@ import { BootstrapButton } from "./BootstrapButton";
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
-  const allUsers = await db.select().from(users);
+  let allUsers: Array<typeof users.$inferSelect> = [];
+  let dbError: string | null = null;
+  try {
+    allUsers = await db.select().from(users);
+  } catch (err) {
+    dbError = err instanceof Error ? err.message : String(err);
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
@@ -19,7 +25,11 @@ export default async function LoginPage() {
         </p>
 
         <div className="mt-5">
-          {allUsers.length === 0 ? (
+          {dbError ? (
+            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+              Database error: {dbError}
+            </div>
+          ) : allUsers.length === 0 ? (
             <BootstrapButton />
           ) : (
             <LoginPicker users={allUsers} />
